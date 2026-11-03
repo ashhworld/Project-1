@@ -14,8 +14,12 @@ public class StudentManager {
         if (getStudentById(student.getId()) != null) {
             throw new IllegalArgumentException("Student with ID " + student.getId() + " already exists");
         }
+        List<Student> backup = new ArrayList<>(students);
         students.add(student);
-        saveToFile();
+        if (!saveToFile()) {
+            students = backup;
+            throw new RuntimeException("Failed to save data. Changes rolled back.");
+        }
         System.out.println("Student added successfully!");
     }
  
@@ -24,11 +28,19 @@ public class StudentManager {
         if (student == null) {
             throw new IllegalArgumentException("Student with ID " + id + " not found");
         }
+        Student studentBackup = new Student(student.getId(), student.getName(), student.getAge(), student.getGrade(), student.getGpa());
         student.setName(name);
         student.setAge(age);
         student.setGrade(grade);
         student.setGpa(gpa);
-        saveToFile();
+        if (!saveToFile()) {
+            student.setId(studentBackup.getId());
+            student.setName(studentBackup.getName());
+            student.setAge(studentBackup.getAge());
+            student.setGrade(studentBackup.getGrade());
+            student.setGpa(studentBackup.getGpa());
+            throw new RuntimeException("Failed to save data. Changes rolled back.");
+        }
         System.out.println("Student updated successfully!");
     }
  
@@ -37,8 +49,12 @@ public class StudentManager {
         if (student == null) {
             throw new IllegalArgumentException("Student with ID " + id + " not found");
         }
+        List<Student> backup = new ArrayList<>(students);
         students.remove(student);
-        saveToFile();
+        if (!saveToFile()) {
+            students = backup;
+            throw new RuntimeException("Failed to save data. Changes rolled back.");
+        }
         System.out.println("Student deleted successfully!");
     }
  
@@ -87,11 +103,13 @@ public class StudentManager {
         }
     }
  
-    private void saveToFile() {
+    private boolean saveToFile() {
         try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream(FILE_NAME))) {
             oos.writeObject(students);
+            return true;
         } catch (IOException e) {
             System.out.println("Error saving data: " + e.getMessage());
+            return false;
         }
     }
 }
